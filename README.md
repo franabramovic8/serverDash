@@ -30,6 +30,16 @@ The NAS media setup stores Transmission downloads in `/srv/nas/shared/Downloads`
 
 Transmission's web interface uses port `9091` with RPC authentication. Jellyfin uses port `8096`. The configured peer port is `51413` over TCP and UDP; router port forwarding remains disabled unless you choose to enable it separately. The Jellyfin library is named `Downloads` and monitors the completed-download folder as mixed content; dedicated movie, TV, and music libraries can be added later if media is sorted into separate folders.
 
+## Change media service passwords
+
+Run the interactive password changer on the NAS from the repository folder:
+
+```sh
+sudo python3 ./scripts/change_service_passwords.py
+```
+
+It asks for the current Jellyfin password and prompts twice for each new password without echoing them. It updates Jellyfin through its local API and changes Transmission's RPC password in its settings, restarting Transmission only if it was already running. The script does not change the NAS/SSH or dashboard login. Existing saved credentials are updated only when the root-only note uses recognizable `Jellyfin password:` and `Transmission password:` lines. For non-standard installs, set `JELLYFIN_URL`, `TRANSMISSION_SERVICE`, `TRANSMISSION_SETTINGS`, or `SERVICE_CREDENTIALS_FILE` before running it.
+
 ## Update
 
 Pull the latest repository changes and run `sudo ./install.sh` again. The installer preserves the current TLS certificate and account configuration.
