@@ -17,6 +17,7 @@
       </a>
       <div class="topbar-right">
         <span class="live-state"><span class="pulse-dot"></span><span id="overall-state">Connecting</span></span>
+        <button class="icon-button theme-toggle" id="theme-toggle" type="button" title="Switch to dark mode" aria-label="Switch to dark mode" aria-pressed="false">☾</button>
         <button class="icon-button logout-button" id="logout" type="button" title="Sign out" aria-label="Sign out">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3m9-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>
         </button>
@@ -65,7 +66,7 @@
             <span class="chart-range">Live · 60 sec</span>
           </div>
           <div class="chart-legend"><span><i class="legend-dot legend-cpu"></i>CPU</span><span><i class="legend-dot legend-memory"></i>Memory</span></div>
-          <div class="chart-wrap"><svg id="activity-chart" viewBox="0 0 600 170" role="img" aria-label="CPU and memory use over the last minute"><defs><linearGradient id="cpu-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4785f4" stop-opacity=".2"/><stop offset="1" stop-color="#4785f4" stop-opacity="0"/></linearGradient></defs><path class="chart-gridline" d="M0 20H600M0 62H600M0 104H600M0 146H600"/><path id="cpu-area" class="chart-area" fill="url(#cpu-fill)" d=""/><polyline id="cpu-line" class="chart-line cpu-line" points=""/><polyline id="memory-line" class="chart-line memory-line" points=""/></svg></div>
+          <div class="chart-wrap"><svg id="activity-chart" viewBox="0 0 600 170" role="img" aria-label="CPU and memory use over the last minute"><defs><linearGradient id="cpu-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--chart-cpu)" stop-opacity=".2"/><stop offset="1" stop-color="var(--chart-cpu)" stop-opacity="0"/></linearGradient></defs><path class="chart-gridline" d="M0 20H600M0 62H600M0 104H600M0 146H600"/><path id="cpu-area" class="chart-area" fill="url(#cpu-fill)" d=""/><polyline id="cpu-line" class="chart-line cpu-line" points=""/><polyline id="memory-line" class="chart-line memory-line" points=""/></svg></div>
           <div class="chart-axis"><span>60 sec ago</span><span>Now</span></div>
           <div class="uptime-strip"><span class="uptime-indicator"></span><span>Running for <strong id="uptime-value">—</strong></span></div>
         </article>
@@ -112,6 +113,15 @@
           <div class="service-list" id="service-list"><div class="service-row"><span>Loading services…</span></div></div>
           <div class="share-summary"><span class="share-icon" aria-hidden="true">▰</span><span><strong id="share-count">—</strong> shared folder(s) on Samba</span></div>
         </article>
+
+        <article class="panel ports-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">CONNECTIONS</p><h2>Ports & services</h2></div>
+            <span class="chart-range">Live listeners</span>
+          </div>
+          <p class="ports-intro">Services accepting connections on this NAS. Links open in a new tab when a web page is available.</p>
+          <ul class="port-list" id="ports-list" aria-live="polite"><li class="port-row"><span>Loading listening ports…</span></li></ul>
+        </article>
       </section>
 
       <footer class="page-footer"><span>serverDash</span><span>Private dashboard · <span id="footer-clock">—</span></span></footer>
@@ -119,3 +129,4 @@
   </div>
 </body>
 </html>
+

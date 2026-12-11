@@ -1,6 +1,6 @@
 # serverDash
 
-A private, real-time dashboard for this Ubuntu NAS. It reports CPU load, RAM, CPU temperature, CPU package power when a sensor is available, system disk usage, simplified SMART health, network link speed and live traffic, internet reachability and latency, Tailscale, Samba shares, and key NAS services.
+A private, real-time dashboard for this Ubuntu NAS. It reports CPU load, RAM, CPU temperature, CPU package power when a sensor is available, system disk usage, simplified SMART health, network link speed and live traffic, internet reachability and latency, Tailscale, Samba shares, running NAS services, and live listening ports. It has a persistent light/dark theme, colorblind-friendly charts, and responsive layouts for phones and tablets.
 
 ## Install on the NAS
 
@@ -20,11 +20,19 @@ Open the dashboard at `https://<nas-lan-address>:8443` or `https://<nas-tailscal
 - Power is CPU package power from Intel RAPL; it is not the whole NAS's wall power.
 - Disk usage shows the system volume. SMART details are read only when the health dropdown is opened.
 - Live receive/send rates measure all traffic on the NAS's primary network interface, including local transfers. Link speed is the negotiated Ethernet speed.
-- Internet status checks DNS resolution and a connection to Cloudflare's public resolver. The speed test button runs from the NAS and transfers data; it is limited to one run every five minutes.
-- Service indicators cover Pi-hole DNS, Samba, Tailscale, SSH, Cockpit, and the host firewall. Samba share names are shown without revealing their filesystem paths.
+- Internet status checks DNS resolution and a connection to Cloudflare's public resolver. The speed test button runs from the NAS and transfers data; it has no cooldown.
+- Service indicators cover Pi-hole DNS, Samba, Tailscale, SSH, Cockpit, Transmission, Jellyfin, and the host firewall. The live ports list shows listening port numbers, protocols, service purposes, bound interfaces, and links for web services.
+- Use the theme button in the header to switch light/dark mode. The choice is saved in this browser.
+
+## Media services
+
+The NAS media setup stores Transmission downloads in `/srv/nas/shared/Downloads`. Completed downloads are under `complete`, and in-progress files are under `incomplete`. This is inside the existing Samba `[shared]` share, so it appears under `/shared/Downloads` for SMB users. Transmission creates group-readable files; Jellyfin can read completed files from `complete`.
+
+Transmission's web interface uses port `9091` with RPC authentication. Jellyfin uses port `8096`. The configured peer port is `51413` over TCP and UDP; router port forwarding remains disabled unless you choose to enable it separately. The Jellyfin library is named `Downloads` and monitors the completed-download folder as mixed content; dedicated movie, TV, and music libraries can be added later if media is sorted into separate folders.
 
 ## Update
 
 Pull the latest repository changes and run `sudo ./install.sh` again. The installer preserves the current TLS certificate and account configuration.
 
 The dashboard uses port `8443` so it does not conflict with Pi-hole on ports `80` and `443`, or Cockpit on `9090`.
+

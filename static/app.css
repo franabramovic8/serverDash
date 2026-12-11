@@ -8,6 +8,8 @@
   --blue: #477fee;
   --green: #20a879;
   --red: #d84c62;
+  --chart-cpu: #0072b2;
+  --chart-memory: #d55e00;
   --shadow: 0 8px 26px rgba(27, 49, 79, .045);
 }
 
@@ -71,15 +73,15 @@ h2 { margin: 0; font-size: 17px; line-height: 1.25; letter-spacing: -.4px; font-
 .chart-legend { display: flex; gap: 16px; margin-top: 22px; color: #7d899a; font-size: 10px; }
 .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend-dot { width: 7px; height: 7px; display: inline-block; border-radius: 50%; }
-.legend-cpu { background: #4f83ef; }
-.legend-memory { background: #9c8ce8; }
+.legend-cpu { background: var(--chart-cpu); }
+.legend-memory { width: 8px; height: 8px; background: var(--chart-memory); border-radius: 1px; transform: rotate(45deg); }
 .chart-wrap { height: 145px; margin: 8px 0 0; }
 .chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
 .chart-gridline { fill: none; stroke: #eef1f6; stroke-width: 1; stroke-dasharray: 4 5; }
 .chart-area { stroke: none; }
 .chart-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.cpu-line { stroke: #4f83ef; }
-.memory-line { stroke: #9c8ce8; stroke-dasharray: 4 4; }
+.cpu-line { stroke: var(--chart-cpu); }
+.memory-line { stroke: var(--chart-memory); stroke-dasharray: 6 4; }
 .chart-axis { display: flex; justify-content: space-between; color: #a0aaba; font-size: 9px; }
 .uptime-strip { display: flex; align-items: center; gap: 8px; margin-top: 17px; padding-top: 14px; border-top: 1px solid #f0f3f7; color: #8995a7; font-size: 11px; }
 .uptime-strip strong { color: #526179; font-weight: 650; }
@@ -131,6 +133,18 @@ h2 { margin: 0; font-size: 17px; line-height: 1.25; letter-spacing: -.4px; font-
 .share-summary { display: flex; align-items: center; gap: 9px; margin-top: 13px; padding-top: 13px; border-top: 1px solid #edf1f5; color: #8793a5; font-size: 10px; }
 .share-summary strong { color: #51617a; font-weight: 650; }
 .share-icon { width: 24px; height: 24px; display: grid; place-items: center; color: #6789ca; background: #eef3fb; border-radius: 7px; }
+.ports-panel { grid-column: 1 / -1; }
+.ports-intro { margin: 15px 0 10px; color: #8995a8; font-size: 11px; line-height: 1.5; }
+.port-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.port-row { display: grid; grid-template-columns: minmax(130px, .75fr) minmax(145px, .8fr) minmax(210px, 1.45fr) minmax(150px, 1fr); align-items: center; gap: 12px; min-height: 49px; padding: 8px 11px; color: #5b6a80; background: #f8fafc; border: 1px solid #eef2f6; border-radius: 9px; font-size: 10px; }
+.port-service { color: #33425a; font-size: 11px; font-weight: 650; }
+.port-number { display: inline-flex; align-items: center; gap: 5px; color: #586981; font-variant-numeric: tabular-nums; }
+.port-protocol { padding: 3px 6px; color: #64748b; background: #edf1f6; border-radius: 5px; font-size: 8px; font-weight: 700; text-transform: uppercase; }
+.port-purpose { line-height: 1.4; }
+.port-address { overflow: hidden; color: #8a97aa; text-overflow: ellipsis; white-space: nowrap; }
+.port-link { color: #286ac7; text-decoration: none; font-weight: 650; }
+.port-link:hover { text-decoration: underline; }
+.ports-empty { color: #8a97aa; }
 .page-footer { display: flex; justify-content: space-between; gap: 12px; padding: 23px 2px 29px; color: #a0aaba; font-size: 10px; }
 
 .login-page { min-height: 100vh; display: grid; place-items: center; padding: 28px; background: radial-gradient(ellipse at 75% 15%, #e8effc 0, transparent 38%), radial-gradient(ellipse at 15% 85%, #edf4f7 0, transparent 36%), #f5f7fb; }
@@ -168,11 +182,106 @@ h2 { margin: 0; font-size: 17px; line-height: 1.25; letter-spacing: -.4px; font-
   .panel { padding: 19px; }
   .performance-panel, .storage-panel, .network-panel, .services-panel { grid-column: auto; }
   .network-panel, .services-panel { min-height: auto; }
+  .port-row { grid-template-columns: 1fr auto; gap: 7px 10px; padding: 12px; }
+  .port-service { grid-column: 1; }
+  .port-number { grid-column: 2; grid-row: 1; justify-self: end; }
+  .port-purpose { grid-column: 1 / -1; }
+  .port-address { grid-column: 1 / -1; white-space: normal; overflow-wrap: anywhere; }
   .page-footer { padding-bottom: 21px; }
 }
 @media (max-width: 380px) {
+  .topbar { padding: 0 12px; }
+  .topbar-right { gap: 8px; }
+  .topbar-right .live-state > span:last-child { display: none; }
   .metric-card { padding: 13px; }
   .metric-icon { width: 26px; height: 26px; }
-  .metric-foot { white-space: normal; }
+  .metric-foot { flex-wrap: wrap; white-space: normal; }
   .login-card { padding: 27px 22px; }
 }
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e8edf5;
+  --muted: #a9b5c7;
+  --line: #263449;
+  --surface: #151f2d;
+  --canvas: #0c1420;
+  --blue: #68a4ff;
+  --green: #47c69a;
+  --red: #ff7b8b;
+  --chart-cpu: #56b4e9;
+  --chart-memory: #e69f00;
+  --shadow: 0 10px 28px rgba(0, 0, 0, .22);
+}
+html[data-theme="dark"] body { color: var(--ink); }
+html[data-theme="dark"] .topbar { background: rgba(15, 23, 34, .96); }
+html[data-theme="dark"] .brand-light,
+html[data-theme="dark"] .live-state,
+html[data-theme="dark"] .metric-label,
+html[data-theme="dark"] .small-label,
+html[data-theme="dark"] .page-footer,
+html[data-theme="dark"] .refresh-note,
+html[data-theme="dark"] .subheading { color: #a5b2c5; }
+html[data-theme="dark"] .brand-mark { background: #1c3150; }
+html[data-theme="dark"] .metric-card,
+html[data-theme="dark"] .panel { border-color: #273448; }
+html[data-theme="dark"] .icon-button { color: #c0ccdc; background: #182334; border-color: #2b3a50; }
+html[data-theme="dark"] .icon-button:hover { color: #9bc1ff; background: #20304a; border-color: #45628b; }
+html[data-theme="dark"] .metric-value,
+html[data-theme="dark"] .storage-numbers strong,
+html[data-theme="dark"] .network-speed-row strong,
+html[data-theme="dark"] .smart-item strong,
+html[data-theme="dark"] .port-service { color: #e4ebf5; }
+html[data-theme="dark"] .metric-value small,
+html[data-theme="dark"] .metric-foot,
+html[data-theme="dark"] .drive-model,
+html[data-theme="dark"] .storage-numbers,
+html[data-theme="dark"] .smart-details summary,
+html[data-theme="dark"] .network-details span,
+html[data-theme="dark"] .network-details strong,
+html[data-theme="dark"] .service-row,
+html[data-theme="dark"] .share-summary,
+html[data-theme="dark"] .ports-intro,
+html[data-theme="dark"] .port-address,
+html[data-theme="dark"] .port-row { color: #aab8ca; }
+html[data-theme="dark"] .meter { background: #263348; }
+html[data-theme="dark"] .chart-range,
+html[data-theme="dark"] .smart-item,
+html[data-theme="dark"] .port-row { background: #101a28; }
+html[data-theme="dark"] .chart-range,
+html[data-theme="dark"] .chart-axis,
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .network-caption,
+html[data-theme="dark"] .speedtest-action span,
+html[data-theme="dark"] .service-state { color: #a4b2c5; }
+html[data-theme="dark"] .port-row { border-color: #273448; }
+html[data-theme="dark"] .chart-gridline { stroke: #2a3749; }
+html[data-theme="dark"] .uptime-strip,
+html[data-theme="dark"] .smart-details,
+html[data-theme="dark"] .network-details,
+html[data-theme="dark"] .service-row,
+html[data-theme="dark"] .share-summary { border-color: #2a3749; }
+html[data-theme="dark"] .uptime-strip strong,
+html[data-theme="dark"] .share-summary strong { color: #c3cfdf; }
+html[data-theme="dark"] .status-healthy { color: #73d5b3; background: #18392f; }
+html[data-theme="dark"] .status-warning { color: #f2c774; background: #3b2e19; }
+html[data-theme="dark"] .status-critical { color: #ff9aa6; background: #40232c; }
+html[data-theme="dark"] .status-neutral { color: #b0bed1; background: #263247; }
+html[data-theme="dark"] .speedtest-action button { color: #a5c7ff; background: #1c2d47; border-color: #2a4165; }
+html[data-theme="dark"] .speedtest-action button:hover { background: #263b5d; }
+html[data-theme="dark"] .port-protocol { color: #b9c6d8; background: #263449; }
+html[data-theme="dark"] .port-link { color: #91bbff; }
+html[data-theme="dark"] .icon-blue { background: #1b2e49; color: #7eb0ff; }
+html[data-theme="dark"] .icon-violet { background: #292744; color: #b7aaff; }
+html[data-theme="dark"] .icon-orange { background: #3a2b20; color: #f0b575; }
+html[data-theme="dark"] .icon-green { background: #19372f; color: #72d6b3; }
+html[data-theme="dark"] .share-icon { color: #9bbdff; background: #1d2c43; }
+html[data-theme="dark"] .login-page { background: radial-gradient(ellipse at 75% 15%, #192740 0, transparent 38%), radial-gradient(ellipse at 15% 85%, #152b30 0, transparent 36%), #0c1420; }
+html[data-theme="dark"] .login-card { background: rgba(21, 31, 45, .96); border-color: #273448; }
+html[data-theme="dark"] .login-input { color: #e8edf5; background: #101a28; border-color: #314159; }
+html[data-theme="dark"] .field-label { color: #c0ccdc; }
+html[data-theme="dark"] .login-foot { border-color: #2a3749; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+

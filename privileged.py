@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import pwd
+import re
 import socket
 import subprocess
 import threading
@@ -124,6 +125,8 @@ def ops_data() -> dict:
         ("Tailscale", "tailscaled.service"),
         ("SSH", "ssh.service"),
         ("Cockpit", "cockpit.service"),
+        ("Transmission", "transmission-daemon.service"),
+        ("Jellyfin", "jellyfin.service"),
     ]
     services = []
     for label, unit in checks:
@@ -171,7 +174,80 @@ def ops_data() -> dict:
                     shares.append(name)
     except (OSError, subprocess.TimeoutExpired):
         pass
-    return {"tailscale": tailscale, "services": services, "shares": shares}
+    ports = listening_ports()
+    return {"tailscale": tailscale, "services": services, "shares": shares, "ports": ports}
+
+
+PORT_PURPOSES = {
+    ("tcp", 22): ("SSH", "Secure remote administration"),
+    ("tcp", 53): ("Pi-hole DNS", "DNS queries over TCP"),
+    ("udp", 53): ("Pi-hole DNS", "DNS queries over UDP"),
+    ("udp", 68): ("DHCP client", "Local network address assignment"),
+    ("tcp", 80): ("Pi-hole web", "Pi-hole administration · HTTP"),
+    ("tcp", 123): ("NTP", "Time synchronization"),
+    ("udp", 123): ("NTP", "Time synchronization"),
+    ("tcp", 139): ("SMB", "Windows file sharing · NetBIOS"),
+    ("tcp", 443): ("Pi-hole web", "Pi-hole administration · HTTPS"),
+    ("tcp", 445): ("SMB", "Windows file sharing"),
+    ("udp", 41641): ("Tailscale", "Encrypted Tailscale transport"),
+    ("tcp", 51413): ("Transmission", "Torrent peer connections"),
+    ("udp", 51413): ("Transmission", "Torrent peer connections"),
+    ("tcp", 8096): ("Jellyfin", "Media streaming · HTTP"),
+    ("tcp", 8443): ("serverDash", "Private NAS dashboard · HTTPS"),
+    ("tcp", 8920): ("Jellyfin", "Media streaming · HTTPS"),
+    ("tcp", 9090): ("Cockpit", "NAS administration · HTTPS"),
+    ("tcp", 9091): ("Transmission", "Torrent manager · HTTP"),
+    ("udp", 323): ("Chrony", "Time synchronization"),
+    ("tcp", 323): ("Chrony", "Time synchronization"),
+}
+
+
+def listening_ports() -> list[dict]:
+    try:
+        result = subprocess.run(
+            ["/usr/bin/ss", "-H", "-lntup"],
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+
+    grouped: dict[tuple[str, int, str], dict] = {}
+    for line in result.stdout.splitlines():
+        fields = line.split()
+        if len(fields) < 5:
+            continue
+        protocol = fields[0].lower()
+        endpoint = fields[4]
+        try:
+            address, raw_port = endpoint.rsplit(":", 1)
+            port = int(raw_port)
+        except ValueError:
+            continue
+        process_text = " ".join(fields[6:]) if len(fields) > 6 else ""
+        process_names = list(dict.fromkeys(re.findall(r'"([^"\\]+)"', process_text)))
+        process = ", ".join(process_names) if process_names else "Unknown process"
+        service, purpose = PORT_PURPOSES.get(
+            (protocol, port), (process, "Listening service")
+        )
+        if process == "tailscaled" and (protocol, port) not in PORT_PURPOSES:
+            service, purpose = "Tailscale", "Encrypted mesh networking"
+        key = (protocol, port, service)
+        if key not in grouped:
+            grouped[key] = {
+                "protocol": protocol,
+                "port": port,
+                "service": service,
+                "purpose": purpose,
+                "process": process,
+                "addresses": [],
+            }
+        clean_address = address.strip("[]")
+        if clean_address not in grouped[key]["addresses"]:
+            grouped[key]["addresses"].append(clean_address)
+    return sorted(grouped.values(), key=lambda item: (item["port"], item["protocol"]))
 
 
 def dispatch(request: dict) -> dict:
@@ -248,3 +324,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

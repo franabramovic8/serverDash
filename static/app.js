@@ -2,6 +2,33 @@ const byId = (id) => document.getElementById(id);
 const historyPoints = [];
 let metricsInFlight = false;
 let smartLoadedAt = 0;
+const THEME_KEY = "serverdash-theme";
+try {
+  document.documentElement.dataset.theme = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
+} catch (_error) {
+  document.documentElement.dataset.theme = "light";
+}
+
+function updateThemeButton() {
+  const button = byId("theme-toggle");
+  if (!button) return;
+  const isDark = document.documentElement.dataset.theme === "dark";
+  const label = isDark ? "Switch to light mode" : "Switch to dark mode";
+  button.textContent = isDark ? "☀" : "☾";
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.setAttribute("aria-pressed", String(isDark));
+}
+
+updateThemeButton();
+if (byId("theme-toggle")) {
+  byId("theme-toggle").addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem(THEME_KEY, next); } catch (_error) { /* Theme still applies for this page. */ }
+    updateThemeButton();
+  });
+}
 
 function gib(bytes) {
   if (!Number.isFinite(bytes)) return "—";
@@ -61,6 +88,66 @@ function updateServices(services) {
   });
 }
 
+function portUrl(service, port) {
+  const rawHost = window.location.hostname;
+  const host = rawHost.includes(":") ? `[${rawHost}]` : rawHost;
+  if (service === "serverDash") return `${window.location.origin}/`;
+  if (service === "Pi-hole web") return `${port === 443 ? "https" : "http"}://${host}${port === 80 ? "" : `:${port}`}/admin/`;
+  if (service === "Cockpit") return `https://${host}:${port}/`;
+  if (service === "Transmission") return `http://${host}:${port}/transmission/web/`;
+  if (service === "Jellyfin") return `http://${host}:${port}/`;
+  return null;
+}
+
+function updatePorts(ports) {
+  const list = byId("ports-list");
+  if (!list) return;
+  list.replaceChildren();
+  if (!Array.isArray(ports) || ports.length === 0) {
+    const empty = document.createElement("li");
+    empty.className = "port-row ports-empty";
+    empty.textContent = "No listening ports were reported.";
+    list.append(empty);
+    return;
+  }
+  ports.forEach((entry) => {
+    const row = document.createElement("li");
+    row.className = "port-row";
+    const service = document.createElement("span");
+    service.className = "port-service";
+    service.textContent = entry.service || entry.process || "Unknown service";
+    const number = document.createElement("span");
+    number.className = "port-number";
+    number.append(document.createTextNode(String(entry.port)));
+    const protocol = document.createElement("span");
+    protocol.className = "port-protocol";
+    protocol.textContent = entry.protocol || "?";
+    number.append(protocol);
+    const url = portUrl(entry.service, entry.port);
+    if (url) {
+      const link = document.createElement("a");
+      link.className = "port-link";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "Open";
+      number.append(link);
+    }
+    const purpose = document.createElement("span");
+    purpose.className = "port-purpose";
+    purpose.textContent = entry.purpose || "Listening service";
+    const address = document.createElement("span");
+    address.className = "port-address";
+    const addresses = (entry.addresses || []).map((value) => {
+      if (value === "0.0.0.0" || value === "::" || value === "*") return "All interfaces";
+      return String(value).replace("%", " · ");
+    });
+    address.textContent = addresses.length ? [...new Set(addresses)].join(", ") : "Address unavailable";
+    row.append(service, number, purpose, address);
+    list.append(row);
+  });
+}
+
 function updateMetrics(data) {
   byId("host-name").textContent = data.host || "NAS";
   byId("overall-state").textContent = "NAS online";
@@ -113,6 +200,7 @@ function updateMetrics(data) {
   byId("tailscale-address").textContent = (tailscale.ips || []).find((ip) => ip.includes(".")) || (tailscale.online ? "Connected" : "Unavailable");
 
   updateServices(data.services);
+  updatePorts(data.ports);
   const shares = data.shares || [];
   byId("share-count").textContent = shares.length;
   document.querySelector(".share-summary").title = shares.length ? `Shares: ${shares.join(", ")}` : "No Samba shares detected";
@@ -278,3 +366,4 @@ if (byId("activity-chart")) {
   loadMetrics();
   window.setInterval(loadMetrics, 3000);
 }
+

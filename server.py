@@ -36,8 +36,6 @@ STATE_LOCK = threading.Lock()
 CPU_PREVIOUS: tuple[int, int] | None = None
 NET_PREVIOUS: tuple[str, int, int, float] | None = None
 INTERNET_CACHE: tuple[float, dict] = (0.0, {})
-SPEEDTEST_LOCK = threading.Lock()
-SPEEDTEST_LAST = 0.0
 
 
 def read_int(path: str) -> int | None:
@@ -257,17 +255,11 @@ def metrics() -> dict:
         },
         "services": ops.get("services", []),
         "shares": ops.get("shares", []),
+        "ports": ops.get("ports", []),
     }
 
 
 def run_speedtest() -> tuple[int, dict]:
-    global SPEEDTEST_LAST
-    with SPEEDTEST_LOCK:
-        now = time.monotonic()
-        remaining = 300 - (now - SPEEDTEST_LAST)
-        if remaining > 0:
-            return 429, {"error": f"Please wait {int(remaining)} seconds before running another test."}
-        SPEEDTEST_LAST = now
     executable = "/usr/bin/speedtest-cli"
     if not os.path.isfile(executable):
         return 503, {"error": "Speed test is not installed on this NAS."}
@@ -504,3 +496,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
