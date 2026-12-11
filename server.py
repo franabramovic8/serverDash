@@ -347,12 +347,19 @@ def start_cpu_stress() -> tuple[int, dict]:
                 )
         except OSError:
             for process in started:
-                process.terminate()
+                try:
+                    process.terminate()
+                except ProcessLookupError:
+                    pass
             for process in started:
                 try:
                     process.wait(timeout=1)
                 except subprocess.TimeoutExpired:
-                    process.kill()
+                    try:
+                        process.kill()
+                    except ProcessLookupError:
+                        pass
+                    process.wait()
             return 503, {"error": "The CPU stress test could not be started."}
         CPU_STRESS_PROCESSES[:] = started
         CPU_STRESS_DEADLINE = time.monotonic() + CPU_STRESS_SECONDS
@@ -365,12 +372,18 @@ def stop_cpu_stress() -> dict:
     with CPU_STRESS_LOCK:
         for process in CPU_STRESS_PROCESSES:
             if process.poll() is None:
-                process.terminate()
+                try:
+                    process.terminate()
+                except ProcessLookupError:
+                    pass
         for process in CPU_STRESS_PROCESSES:
             try:
                 process.wait(timeout=1)
             except subprocess.TimeoutExpired:
-                process.kill()
+                try:
+                    process.kill()
+                except ProcessLookupError:
+                    pass
                 process.wait()
         CPU_STRESS_PROCESSES.clear()
         CPU_STRESS_DEADLINE = 0.0
