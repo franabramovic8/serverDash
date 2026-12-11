@@ -10,6 +10,8 @@ try {
 }
 
 function updateThemeButton() {
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.content = document.documentElement.dataset.theme === "dark" ? "#0c1420" : "#f4f7fb";
   const button = byId("theme-toggle");
   if (!button) return;
   const isDark = document.documentElement.dataset.theme === "dark";
