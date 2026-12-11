@@ -271,7 +271,9 @@ def wait_for_service(unit: str, active: bool, timeout: int = 30) -> bool:
     return False
 
 
-def update_transmission_password(path: Path, settings: dict, new_password: str, unit: str, was_active: bool) -> Path:
+def update_transmission_password(
+    path: Path, settings: dict, new_password: str, unit: str, was_active: bool
+) -> tuple[Path, os.stat_result]:
     backup: Path | None = None
     original_stat = path.stat()
     try:
@@ -290,7 +292,7 @@ def update_transmission_password(path: Path, settings: dict, new_password: str, 
                 str(settings.get("rpc-username") or ""),
                 new_password,
             )
-        return backup
+        return backup, original_stat
     except Exception:
         if backup and backup.exists():
             try:
@@ -307,9 +309,10 @@ def update_transmission_password(path: Path, settings: dict, new_password: str, 
         raise
 
 
-def rollback_transmission(path: Path, backup: Path, unit: str, was_active: bool) -> bool:
+def rollback_transmission(
+    path: Path, backup: Path, original_stat: os.stat_result, unit: str, was_active: bool
+) -> bool:
     try:
-        original_stat = backup.stat()
         if was_active:
             run_systemctl("stop", unit)
         shutil.copy2(backup, path)
@@ -392,7 +395,7 @@ def main() -> int:
     jellyfin_sign_in(jellyfin_url, jellyfin_username, jellyfin_current)
 
     print(f"Updating Transmission using {settings_path}…")
-    transmission_backup = update_transmission_password(
+    transmission_backup, transmission_original_stat = update_transmission_password(
         settings_path, settings, transmission_new, transmission_unit, was_active
     )
     if was_active:
@@ -404,7 +407,9 @@ def main() -> int:
         print("Updating Jellyfin…")
         change_jellyfin_password(jellyfin_url, jellyfin_username, jellyfin_current, jellyfin_new)
     except Exception as error:
-        rolled_back = rollback_transmission(settings_path, transmission_backup, transmission_unit, was_active)
+        rolled_back = rollback_transmission(
+            settings_path, transmission_backup, transmission_original_stat, transmission_unit, was_active
+        )
         if rolled_back:
             raise ChangeError(f"Jellyfin password change failed ({error}). Transmission was rolled back to its previous password.") from None
         raise ChangeError(f"Jellyfin password change failed ({error}); Transmission rollback also failed. Check both services before retrying.") from None
