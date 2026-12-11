@@ -1,0 +1,30 @@
+[Unit]
+Description=serverDash NAS dashboard
+After=network-online.target tailscaled.service serverdash-privileged.service
+Wants=network-online.target
+Requires=serverdash-privileged.service
+
+[Service]
+Type=simple
+User=serverdash
+Group=serverdash
+EnvironmentFile=/etc/serverdash/environment
+WorkingDirectory=/opt/serverDash
+ExecStart=/usr/bin/python3 /opt/serverDash/server.py
+Restart=on-failure
+RestartSec=2
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

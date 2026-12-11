@@ -1,0 +1,31 @@
+[Unit]
+Description=serverDash hardware and PAM helper
+After=local-fs.target systemd-user-sessions.service
+
+[Service]
+Type=simple
+User=root
+Group=serverdash
+EnvironmentFile=/etc/serverdash/environment
+RuntimeDirectory=serverdash
+RuntimeDirectoryMode=0750
+RuntimeDirectoryPreserve=restart
+ExecStart=/usr/bin/python3 /opt/serverDash/privileged.py
+Restart=on-failure
+RestartSec=2
+UMask=0007
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+ReadWritePaths=/run/serverdash
+
+[Install]
+WantedBy=multi-user.target

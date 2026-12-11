@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>Sign in · serverDash</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <a class="brand login-brand" href="/" aria-label="serverDash">
+      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span>server<span class="brand-light">Dash</span></span>
+    </a>
+    <p class="eyebrow">PRIVATE NAS DASHBOARD</p>
+    <h1>Welcome back.</h1>
+    <p class="login-intro">Sign in with your NAS account to view live system health and storage information.</p>
+    <form id="login-form" autocomplete="on">
+      <label class="field-label" for="username">Username</label>
+      <input class="login-input" id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      <label class="field-label" for="password">Password</label>
+      <input class="login-input" id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="login-submit" id="login-submit" type="submit">Sign in securely</button>
+      <p class="login-error" id="login-error" role="status" aria-live="polite"></p>
+    </form>
+    <p class="login-foot">Your password is checked by the NAS and is never stored by serverDash.</p>
+  </main>
+</body>
+</html>

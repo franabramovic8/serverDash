@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>serverDash · NAS overview</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body class="dashboard-page">
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="serverDash home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>server<span class="brand-light">Dash</span></span>
+      </a>
+      <div class="topbar-right">
+        <span class="live-state"><span class="pulse-dot"></span><span id="overall-state">Connecting</span></span>
+        <button class="icon-button logout-button" id="logout" type="button" title="Sign out" aria-label="Sign out">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3m9-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-heading">
+        <div>
+          <p class="eyebrow">HOME SERVER</p>
+          <h1>Your NAS, at a glance.</h1>
+          <p class="subheading"><span id="host-name">abramserver</span><span class="heading-separator">·</span><span id="updated-at">Connecting to live metrics…</span></p>
+        </div>
+        <div class="refresh-note"><span class="refresh-icon" aria-hidden="true">↻</span> Updates every 3 seconds</div>
+      </section>
+
+      <section class="metric-grid" aria-label="Live system metrics">
+        <article class="metric-card metric-card-cpu">
+          <div class="metric-card-top"><span class="metric-label">CPU usage</span><span class="metric-icon icon-blue" aria-hidden="true">◌</span></div>
+          <div class="metric-value"><span id="cpu-value">—</span><small>%</small></div>
+          <div class="meter"><span id="cpu-meter"></span></div>
+          <div class="metric-foot"><span>Intel Core i3-4150</span><span>4 threads</span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-card-top"><span class="metric-label">Memory</span><span class="metric-icon icon-violet" aria-hidden="true">▤</span></div>
+          <div class="metric-value"><span id="memory-value">—</span><small>%</small></div>
+          <div class="meter"><span id="memory-meter" class="meter-violet"></span></div>
+          <div class="metric-foot"><span id="memory-used">— used</span><span id="memory-total">— total</span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-card-top"><span class="metric-label">CPU temperature</span><span class="metric-icon icon-orange" aria-hidden="true">♨</span></div>
+          <div class="metric-value"><span id="temperature-value">—</span><small>°C</small></div>
+          <div class="metric-foot"><span>Package sensor</span><span id="temperature-state">—</span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-card-top"><span class="metric-label">CPU package power</span><span class="metric-icon icon-green" aria-hidden="true">ϟ</span></div>
+          <div class="metric-value"><span id="power-value">—</span><small id="power-unit">W</small></div>
+          <div class="metric-foot"><span id="power-sensor">Checking sensor</span><span>Live estimate</span></div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel performance-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">PERFORMANCE</p><h2>System activity</h2></div>
+            <span class="chart-range">Live · 60 sec</span>
+          </div>
+          <div class="chart-legend"><span><i class="legend-dot legend-cpu"></i>CPU</span><span><i class="legend-dot legend-memory"></i>Memory</span></div>
+          <div class="chart-wrap"><svg id="activity-chart" viewBox="0 0 600 170" role="img" aria-label="CPU and memory use over the last minute"><defs><linearGradient id="cpu-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4785f4" stop-opacity=".2"/><stop offset="1" stop-color="#4785f4" stop-opacity="0"/></linearGradient></defs><path class="chart-gridline" d="M0 20H600M0 62H600M0 104H600M0 146H600"/><path id="cpu-area" class="chart-area" fill="url(#cpu-fill)" d=""/><polyline id="cpu-line" class="chart-line cpu-line" points=""/><polyline id="memory-line" class="chart-line memory-line" points=""/></svg></div>
+          <div class="chart-axis"><span>60 sec ago</span><span>Now</span></div>
+          <div class="uptime-strip"><span class="uptime-indicator"></span><span>Running for <strong id="uptime-value">—</strong></span></div>
+        </article>
+
+        <article class="panel storage-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">STORAGE</p><h2>System drive</h2></div>
+            <span id="disk-health-pill" class="status-pill status-neutral">SMART pending</span>
+          </div>
+          <p class="drive-model" id="drive-model">WDC WD10SPZX · 1 TB</p>
+          <div class="storage-numbers"><strong id="disk-used">—</strong><span>used of</span><strong id="disk-total">—</strong></div>
+          <div class="meter storage-meter"><span id="disk-meter"></span></div>
+          <div class="metric-foot"><span id="disk-free">— free</span><span id="disk-percent">—%</span></div>
+          <details class="smart-details" id="smart-details">
+            <summary><span>Drive health details</span><span class="chevron">⌄</span></summary>
+            <div class="smart-content" id="smart-content"><p class="muted">Open to read the drive’s SMART report.</p></div>
+          </details>
+        </article>
+
+        <article class="panel network-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">NETWORK</p><h2>Internet & connection</h2></div>
+            <span id="internet-pill" class="status-pill status-neutral">Checking</span>
+          </div>
+          <div class="network-speed-row">
+            <div><span class="small-label">Receiving</span><strong id="rx-rate">—</strong></div>
+            <div><span class="small-label">Sending</span><strong id="tx-rate">—</strong></div>
+            <div><span class="small-label">Internet latency</span><strong id="latency">—</strong></div>
+          </div>
+          <div class="network-details">
+            <div><span>Primary link</span><strong id="network-link">—</strong></div>
+            <div><span>Local address</span><strong id="local-address">—</strong></div>
+            <div><span>Router</span><strong id="gateway-address">—</strong></div>
+            <div><span>Tailscale</span><strong id="tailscale-address">—</strong></div>
+          </div>
+          <p class="network-caption">Live traffic on the NAS network link. Use a speed test from the NAS to measure your provider’s maximum speed.</p>
+          <div class="speedtest-action"><button id="speedtest-button" type="button">Run speed test</button><span id="speedtest-result">Measures the NAS connection · may take up to 90 seconds.</span></div>
+        </article>
+
+        <article class="panel services-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">NAS SERVICES</p><h2>What’s running</h2></div>
+          </div>
+          <div class="service-list" id="service-list"><div class="service-row"><span>Loading services…</span></div></div>
+          <div class="share-summary"><span class="share-icon" aria-hidden="true">▰</span><span><strong id="share-count">—</strong> shared folder(s) on Samba</span></div>
+        </article>
+      </section>
+
+      <footer class="page-footer"><span>serverDash</span><span>Private dashboard · <span id="footer-clock">—</span></span></footer>
+    </main>
+  </div>
+</body>
+</html>

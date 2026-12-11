@@ -1,0 +1,3 @@
+# PAM policy for serverDash. Uses the NAS account's normal authentication rules.
+@include common-auth
+@include common-account

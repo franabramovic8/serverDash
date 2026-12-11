@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+*.crt
+*.key
+.env
+environment
