@@ -36,6 +36,17 @@ STATE_LOCK = threading.Lock()
 CPU_PREVIOUS: tuple[int, int] | None = None
 NET_PREVIOUS: tuple[str, int, int, float] | None = None
 INTERNET_CACHE: tuple[float, dict] = (0.0, {})
+CPU_STRESS_SECONDS = 30
+CPU_STRESS_WORKER = (
+    "import sys, time\n"
+    "deadline = time.monotonic() + float(sys.argv[1])\n"
+    "value = 1\n"
+    "while time.monotonic() < deadline:\n"
+    "    value = (value * 1664525 + 1013904223) & 0xffffffff\n"
+)
+CPU_STRESS_LOCK = threading.Lock()
+CPU_STRESS_PROCESSES: list[subprocess.Popen] = []
+CPU_STRESS_DEADLINE = 0.0
 
 
 def read_int(path: str) -> int | None:
@@ -256,6 +267,7 @@ def metrics() -> dict:
         "services": ops.get("services", []),
         "shares": ops.get("shares", []),
         "ports": ops.get("ports", []),
+        "cpu_stress": cpu_stress_status(),
     }
 
 
@@ -286,6 +298,89 @@ def run_speedtest() -> tuple[int, dict]:
         return 504, {"error": "The speed test timed out. Check the NAS internet connection and try again."}
     except (OSError, ValueError, json.JSONDecodeError):
         return 502, {"error": "The speed test returned an unreadable result."}
+
+
+def _cpu_stress_status_locked() -> dict:
+    global CPU_STRESS_DEADLINE
+    CPU_STRESS_PROCESSES[:] = [process for process in CPU_STRESS_PROCESSES if process.poll() is None]
+    if not CPU_STRESS_PROCESSES:
+        CPU_STRESS_DEADLINE = 0.0
+        return {"running": False, "remaining_seconds": 0, "duration_seconds": CPU_STRESS_SECONDS, "workers": 0}
+    remaining = max(0, int(CPU_STRESS_DEADLINE - time.monotonic() + 0.999))
+    return {
+        "running": True,
+        "remaining_seconds": remaining,
+        "duration_seconds": CPU_STRESS_SECONDS,
+        "workers": len(CPU_STRESS_PROCESSES),
+    }
+
+
+def cpu_stress_status() -> dict:
+    with CPU_STRESS_LOCK:
+        return _cpu_stress_status_locked()
+
+
+def reap_cpu_stress_after_timeout() -> None:
+    time.sleep(CPU_STRESS_SECONDS + 1)
+    with CPU_STRESS_LOCK:
+        _cpu_stress_status_locked()
+
+
+def start_cpu_stress() -> tuple[int, dict]:
+    global CPU_STRESS_DEADLINE
+    with CPU_STRESS_LOCK:
+        current = _cpu_stress_status_locked()
+        if current["running"]:
+            return 200, current
+        worker_count = max(1, min(os.cpu_count() or 1, 8))
+        started = []
+        try:
+            for _ in range(worker_count):
+                started.append(
+                    subprocess.Popen(
+                        ["/usr/bin/python3", "-c", CPU_STRESS_WORKER, str(CPU_STRESS_SECONDS)],
+                        stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        close_fds=True,
+                    )
+                )
+        except OSError:
+            for process in started:
+                process.terminate()
+            for process in started:
+                try:
+                    process.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+            return 503, {"error": "The CPU stress test could not be started."}
+        CPU_STRESS_PROCESSES[:] = started
+        CPU_STRESS_DEADLINE = time.monotonic() + CPU_STRESS_SECONDS
+        threading.Thread(target=reap_cpu_stress_after_timeout, daemon=True).start()
+        return 200, _cpu_stress_status_locked()
+
+
+def stop_cpu_stress() -> dict:
+    global CPU_STRESS_DEADLINE
+    with CPU_STRESS_LOCK:
+        for process in CPU_STRESS_PROCESSES:
+            if process.poll() is None:
+                process.terminate()
+        for process in CPU_STRESS_PROCESSES:
+            try:
+                process.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        CPU_STRESS_PROCESSES.clear()
+        CPU_STRESS_DEADLINE = 0.0
+        return {
+            "running": False,
+            "remaining_seconds": 0,
+            "duration_seconds": CPU_STRESS_SECONDS,
+            "workers": 0,
+            "message": "Stopped",
+        }
 
 
 def expire_sessions() -> None:
@@ -421,6 +516,11 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
                 self.send_json(200, data)
             except (OSError, ValueError, json.JSONDecodeError, TimeoutError):
                 self.send_json(503, {"error": "SMART data is temporarily unavailable"})
+        elif path == "/api/cpu-stress":
+            if not self.authenticated():
+                self.send_json(401, {"error": "Sign in required"})
+                return
+            self.send_json(200, cpu_stress_status())
         else:
             self.send_error(404)
 
@@ -478,6 +578,15 @@ class DashboardHandler(http.server.BaseHTTPRequestHandler):
                 return
             status, result = run_speedtest()
             self.send_json(status, result)
+        elif path in ("/api/cpu-stress", "/api/cpu-stress/stop"):
+            if not self.authenticated():
+                self.send_json(401, {"error": "Sign in required"})
+                return
+            if path.endswith("/stop"):
+                self.send_json(200, stop_cpu_stress())
+            else:
+                status, result = start_cpu_stress()
+                self.send_json(status, result)
         else:
             self.send_error(404)
 

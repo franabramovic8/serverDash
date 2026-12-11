@@ -2,6 +2,9 @@ const byId = (id) => document.getElementById(id);
 const historyPoints = [];
 let metricsInFlight = false;
 let smartLoadedAt = 0;
+let cpuStressPollTimer = null;
+let cpuStressStatusInFlight = false;
+let cpuStressWasRunning = false;
 const THEME_KEY = "serverdash-theme";
 try {
   document.documentElement.dataset.theme = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
@@ -50,6 +53,84 @@ function shortDuration(seconds) {
 function setMeter(id, value) {
   const meter = byId(id);
   if (meter) meter.style.width = `${Math.max(0, Math.min(100, Number(value) || 0))}%`;
+}
+
+function renderCpuStress(state) {
+  const start = byId("cpu-stress-start");
+  const stop = byId("cpu-stress-stop");
+  const status = byId("cpu-stress-status");
+  if (!start || !stop || !status) return;
+  const running = Boolean(state && state.running);
+  start.hidden = running;
+  stop.hidden = !running;
+  if (running) {
+    cpuStressWasRunning = true;
+    const workers = Number(state.workers) || 4;
+    const seconds = Math.max(0, Number(state.remaining_seconds) || 0);
+    status.textContent = `Running on ${workers} CPU threads · ${seconds}s left`;
+    if (!cpuStressPollTimer) cpuStressPollTimer = window.setInterval(loadCpuStressStatus, 1000);
+    return;
+  }
+  if (cpuStressPollTimer) {
+    window.clearInterval(cpuStressPollTimer);
+    cpuStressPollTimer = null;
+  }
+  status.textContent = state && state.message ? state.message : (cpuStressWasRunning ? "Test complete" : "Optional · all CPU threads");
+  cpuStressWasRunning = false;
+}
+
+async function loadCpuStressStatus() {
+  if (cpuStressStatusInFlight) return;
+  cpuStressStatusInFlight = true;
+  try {
+    const response = await fetch("/api/cpu-stress", { credentials: "same-origin", cache: "no-store" });
+    if (response.status === 401) {
+      location.assign("/login");
+      return;
+    }
+    if (!response.ok) throw new Error("Stress test status unavailable");
+    renderCpuStress(await response.json());
+  } catch (_error) {
+    const status = byId("cpu-stress-status");
+    if (status) status.textContent = "Status unavailable · test auto-stops after 30 seconds";
+  } finally {
+    cpuStressStatusInFlight = false;
+  }
+}
+
+async function sendCpuStressAction(path) {
+  const start = byId("cpu-stress-start");
+  const stop = byId("cpu-stress-stop");
+  const status = byId("cpu-stress-status");
+  if (!start || !stop || !status) return;
+  start.disabled = true;
+  stop.disabled = true;
+  status.textContent = path.endsWith("/stop") ? "Stopping test…" : "Starting test…";
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    const result = await response.json();
+    if (response.status === 401) {
+      location.assign("/login");
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || "CPU stress test unavailable");
+    renderCpuStress(result);
+  } catch (reason) {
+    status.textContent = reason.message || "Could not control the CPU stress test";
+  } finally {
+    start.disabled = false;
+    stop.disabled = false;
+  }
+}
+
+if (byId("cpu-stress-start")) {
+  byId("cpu-stress-start").addEventListener("click", () => sendCpuStressAction("/api/cpu-stress"));
+  byId("cpu-stress-stop").addEventListener("click", () => sendCpuStressAction("/api/cpu-stress/stop"));
 }
 
 function paintChart(cpu, memory) {
@@ -179,6 +260,7 @@ function updateMetrics(data) {
   }
   byId("uptime-value").textContent = shortDuration(data.uptime_seconds || 0);
   paintChart(cpu, memory.percent);
+  renderCpuStress(data.cpu_stress);
 
   const disk = data.disk || {};
   byId("drive-model").textContent = `${disk.model || "System drive"} · ${gib(disk.total_bytes)}`;

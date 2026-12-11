@@ -16,7 +16,7 @@ Open the dashboard at `https://<nas-lan-address>:8443` or `https://<nas-tailscal
 
 ## What the readings mean
 
-- CPU and memory refresh every three seconds.
+- CPU and memory refresh every three seconds. The CPU card also has an optional 30-second all-thread stress test that starts only when clicked and can be stopped early.
 - Power is CPU package power from Intel RAPL; it is not the whole NAS's wall power.
 - Disk usage shows the system volume. SMART details are read only when the health dropdown is opened.
 - Live receive/send rates measure all traffic on the NAS's primary network interface, including local transfers. Link speed is the negotiated Ethernet speed.

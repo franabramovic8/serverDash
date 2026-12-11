@@ -40,6 +40,11 @@
           <div class="metric-value"><span id="cpu-value">—</span><small>%</small></div>
           <div class="meter"><span id="cpu-meter"></span></div>
           <div class="metric-foot"><span>Intel Core i3-4150</span><span>4 threads</span></div>
+          <div class="cpu-stress-control">
+            <button class="cpu-stress-start" id="cpu-stress-start" type="button">Run 30-sec test</button>
+            <button class="cpu-stress-stop" id="cpu-stress-stop" type="button" hidden>Stop test</button>
+            <span class="cpu-stress-status" id="cpu-stress-status">Optional · all CPU threads</span>
+          </div>
         </article>
         <article class="metric-card">
           <div class="metric-card-top"><span class="metric-label">Memory</span><span class="metric-icon icon-violet" aria-hidden="true">▤</span></div>
