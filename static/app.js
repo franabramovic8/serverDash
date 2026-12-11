@@ -88,14 +88,15 @@ function updateServices(services) {
   });
 }
 
-function portUrl(service, port) {
+function portUrl(service, port, protocol) {
+  if (protocol !== "tcp") return null;
   const rawHost = window.location.hostname;
   const host = rawHost.includes(":") ? `[${rawHost}]` : rawHost;
-  if (service === "serverDash") return `${window.location.origin}/`;
-  if (service === "Pi-hole web") return `${port === 443 ? "https" : "http"}://${host}${port === 80 ? "" : `:${port}`}/admin/`;
-  if (service === "Cockpit") return `https://${host}:${port}/`;
-  if (service === "Transmission") return `http://${host}:${port}/transmission/web/`;
-  if (service === "Jellyfin") return `http://${host}:${port}/`;
+  if (service === "serverDash" && port === 8443) return `${window.location.origin}/`;
+  if (service === "Pi-hole web" && (port === 80 || port === 443)) return `${port === 443 ? "https" : "http"}://${host}${port === 80 ? "" : `:${port}`}/admin/`;
+  if (service === "Cockpit" && port === 9090) return `https://${host}:${port}/`;
+  if (service === "Transmission" && port === 9091) return `http://${host}:${port}/transmission/web/`;
+  if (service === "Jellyfin" && (port === 8096 || port === 8920)) return `${port === 8920 ? "https" : "http"}://${host}:${port}/`;
   return null;
 }
 
@@ -123,7 +124,7 @@ function updatePorts(ports) {
     protocol.className = "port-protocol";
     protocol.textContent = entry.protocol || "?";
     number.append(protocol);
-    const url = portUrl(entry.service, entry.port);
+    const url = portUrl(entry.service, entry.port, entry.protocol);
     if (url) {
       const link = document.createElement("a");
       link.className = "port-link";
