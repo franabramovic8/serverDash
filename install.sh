@@ -96,6 +96,16 @@ EOF
 fi
 
 systemctl daemon-reload
-systemctl enable --now serverdash-privileged.service
-systemctl enable --now serverdash.service
+systemctl enable serverdash-privileged.service serverdash.service
+if systemctl is-active --quiet serverdash-privileged.service; then
+  systemctl restart serverdash-privileged.service
+else
+  systemctl start serverdash-privileged.service
+fi
+if systemctl is-active --quiet serverdash.service; then
+  systemctl restart serverdash.service
+else
+  systemctl start serverdash.service
+fi
 echo "serverDash is running on HTTPS port 8443."
+
