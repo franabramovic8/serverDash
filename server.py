@@ -24,6 +24,7 @@ from urllib.parse import urlsplit
 BASE = Path(__file__).resolve().parent
 STATIC = BASE / "static"
 PRIVILEGED_SOCKET = "/run/serverdash/privileged.sock"
+HOST_ROOT = Path(os.environ.get("SERVERDASH_HOST_ROOT", "/"))
 ALLOWED_USER = os.environ.get("SERVERDASH_ALLOWED_USER", "")
 SESSION_SECONDS = 8 * 60 * 60
 PORT = 8443
@@ -213,7 +214,7 @@ def call_privileged(action: str, **fields) -> dict:
 
 
 def disk_info() -> dict:
-    total, used, free = shutil.disk_usage("/")
+    total, used, free = shutil.disk_usage(HOST_ROOT)
     try:
         device_model = Path("/sys/block/sda/device/model").read_text().strip()
     except OSError:
