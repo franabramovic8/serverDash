@@ -1,0 +1,22 @@
+services:
+  serverdash:
+    build: .
+    container_name: serverdash
+    restart: unless-stopped
+    network_mode: host
+    user: "994:982"
+    env_file:
+      - /etc/serverdash/environment
+    environment:
+      SERVERDASH_HOST_ROOT: /host-root
+    volumes:
+      - /:/host-root:ro
+      - /sys:/sys:ro
+      - /etc/serverdash:/etc/serverdash:ro
+      - /run/serverdash:/run/serverdash
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=32m
+    security_opt:
+      - no-new-privileges:true
+
