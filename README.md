@@ -46,3 +46,7 @@ Pull the latest repository changes and run `sudo ./install.sh` again. The instal
 
 The dashboard uses port `8443` so it does not conflict with Pi-hole on ports `80` and `443`, or Cockpit on `9090`.
 
+## Docker deployment
+
+The dashboard app can run in Docker with `docker compose up -d --build`. It uses host networking and read-only mounts for host metrics and TLS files. The existing `serverdash-privileged.service` remains on the host because it provides the restricted hardware and PAM socket. The included `serverdash-compose.service` starts Compose after Docker and the helper are ready, and the container uses `restart: unless-stopped`.
+
